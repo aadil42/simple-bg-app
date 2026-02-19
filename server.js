@@ -102,4 +102,26 @@ app.get('/uninstall', (req, res) => {
     res.send('Uninstalled');
 });
 
+app.get('/custom-menu', requireAuth, (req, res) => {
+    res.sendFile(__dirname + '/dist/index.html');
+});
+
+app.get('/api/categories', async (req, res) => {
+    try {
+        const response = await fetch(
+            `https://api.bigcommerce.com/stores/${storeHash}/v3/catalog/categories`,
+            {
+                headers: {
+                    'X-Auth-Token': accessToken,
+                    'Content-Type': 'application/json'
+                }
+            }
+        );
+        const data = await response.json();
+        res.json(data);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 app.listen(3000, () => console.log('🚀 App running on http://localhost:3000'));
