@@ -1,0 +1,105 @@
+require('dotenv').config();
+const express = require('express');
+const app = express();
+const session = require('express-session');
+
+app.use(express.json());
+app.use(express.static('dist'));
+
+const storeHash = 'jjeyxhn1al';
+const accessToken = 'gu3p5cv1vqw1kepn7zmokn1u51dnif7'; // Replace with your token
+
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false
+}))
+
+
+// Login page
+app.get('/login', (req, res) => {
+    res.send(`
+        <form method="POST" action="/login">
+            <input name="username" placeholder="Username" required>
+            <input name="password" type="password" placeholder="Password" required>
+            <button type="submit">Login</button>
+        </form>
+    `);
+});
+
+// Login handler
+app.post('/login', express.urlencoded({ extended: true }), (req, res) => {
+    const { username, password } = req.body;
+    
+    if (username === process.env.ADMIN_USERNAME && password === process.env.ADMIN_PASSWORD) {
+        req.session.authenticated = true;
+        res.redirect('/load');
+    } else {
+        res.send('Invalid credentials <a href="/login">Try again</a>');
+    }
+});
+
+
+// Auth middleware
+function requireAuth(req, res, next) {
+    if (req.session.authenticated) {
+        next();
+    } else {
+        res.redirect('/login');
+    }
+}
+
+app.get('/auth', (req, res) => {
+    console.log('✅ App installed!', req.query);
+    res.send('<h1>App Installed!</h1>');
+});
+
+app.get('/load', requireAuth, (req, res) => {
+    res.sendFile(__dirname + '/dist/index.html');
+});
+
+app.post('/update-products', async (req, res) => {
+    const { oldName, newName } = req.body;
+    const url = `https://api.bigcommerce.com/stores/${storeHash}/v3/catalog/products?keyword=${encodeURIComponent(oldName)}`;
+    try {
+        const searchRes = await fetch(
+            url,
+            {
+                headers: {
+                    'X-Auth-Token': accessToken,
+                    'Content-Type': 'application/json'
+                }
+            }
+        );
+        
+        const { data: products } = await searchRes.json();
+        if (products.length === 0) {
+            return res.json({ message: 'No products found with that name', products: products });
+        }
+        
+        for (const product of products) {
+            await fetch(
+                `https://api.bigcommerce.com/stores/${storeHash}/v3/catalog/products/${product.id}`,
+                {
+                    method: 'PUT',
+                    headers: {
+                        'X-Auth-Token': accessToken,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name: newName })
+                }
+            );
+        }
+        
+        res.json({ message: `Updated ${products.length} product(s)!` });
+    } catch (error) {
+        res.json({ message: `Error: ${error.message}` });
+    }
+});
+
+app.get('/uninstall', (req, res) => {
+    console.log('❌ App uninstalled');
+    res.send('Uninstalled');
+});
+
+app.listen(3000, () => console.log('🚀 App running on http://localhost:3000'));
