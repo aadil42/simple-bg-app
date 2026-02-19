@@ -124,4 +124,94 @@ app.get('/api/categories', async (req, res) => {
     }
 });
 
+// GET metafields for a category
+app.get('/api/categories/:categoryId/metafields', async (req, res) => {
+    const { categoryId } = req.params;
+    
+    try {
+        const response = await fetch(
+            `https://api.bigcommerce.com/stores/${storeHash}/v3/catalog/categories/${categoryId}/metafields?namespace=custom_nav`,
+            {
+                headers: {
+                    'X-Auth-Token': accessToken,
+                    'Content-Type': 'application/json'
+                }
+            }
+        );
+        
+        const data = await response.json();
+        res.json(data);
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// POST/UPDATE metafields for a category
+app.post('/api/categories/:categoryId/metafields', async (req, res) => {
+    const { categoryId } = req.params;
+    const config = req.body;
+    
+    try {
+        // First, check if metafield already exists
+        const existingRes = await fetch(
+            `https://api.bigcommerce.com/stores/${storeHash}/v3/catalog/categories/${categoryId}/metafields?namespace=custom_nav`,
+            {
+                headers: {
+                    'X-Auth-Token': accessToken,
+                    'Content-Type': 'application/json'
+                }
+            }
+        );
+        
+        const existing = await existingRes.json();
+        
+        if (existing.data && existing.data.length > 0) {
+            // Update existing metafield
+            const metafieldId = existing.data[0].id;
+            const updateRes = await fetch(
+                `https://api.bigcommerce.com/stores/${storeHash}/v3/catalog/categories/${categoryId}/metafields/${metafieldId}`,
+                {
+                    method: 'PUT',
+                    headers: {
+                        'X-Auth-Token': accessToken,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        key: 'nav_config',
+                        value: JSON.stringify(config),
+                        namespace: 'custom_nav',
+                        permission_set: 'read'
+                    })
+                }
+            );
+            
+            const result = await updateRes.json();
+            res.json({ message: 'Navigation config updated!', data: result });
+        } else {
+            // Create new metafield
+            const createRes = await fetch(
+                `https://api.bigcommerce.com/stores/${storeHash}/v3/catalog/categories/${categoryId}/metafields`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'X-Auth-Token': accessToken,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        key: 'nav_config',
+                        value: JSON.stringify(config),
+                        namespace: 'custom_nav',
+                        permission_set: 'read'
+                    })
+                }
+            );
+            
+            const result = await createRes.json();
+            res.json({ message: 'Navigation config created!', data: result });
+        }
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
 app.listen(3000, () => console.log('🚀 App running on http://localhost:3000'));
