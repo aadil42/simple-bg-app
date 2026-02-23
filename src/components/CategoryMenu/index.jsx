@@ -100,7 +100,7 @@ function CategoryMenu() {
                         </Text>
                         
                         <Form onSubmit={handleSave}>
-                            <Text bold marginTop="medium" marginBottom="small">Desktop Navigation</Text>
+                            {/* <Text bold marginTop="medium" marginBottom="small">Desktop Navigation</Text>
                             <FormGroup>
                                 <Input
                                     label="Title (Desktop)"
@@ -116,7 +116,7 @@ function CategoryMenu() {
                                     onChange={(e) => setDesktopImage(e.target.value)}
                                     placeholder="https://..."
                                 />
-                            </FormGroup>
+                            </FormGroup> */}
 
                             <Text bold marginTop="medium" marginBottom="small">Mobile Navigation</Text>
                             <FormGroup>
