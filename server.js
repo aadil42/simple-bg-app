@@ -4,12 +4,12 @@ const app = express();
 const session = require('express-session');
 const cors = require('cors');
 
-app.use(cors()); // That's it! Allows all origins
+app.use(cors()); 
 app.use(express.json());
 app.use(express.static('dist'));
 
-const storeHash = 'jjeyxhn1al';
-const accessToken = 'gu3p5cv1vqw1kepn7zmokn1u51dnif7'; // Replace with your token
+const storeHash = process.env.STORE_HASH;
+const accessToken = process.env.ACCESS_TOKEN;
 
 app.use(session({
     secret: process.env.SESSION_SECRET,
