@@ -2,7 +2,9 @@ require('dotenv').config();
 const express = require('express');
 const app = express();
 const session = require('express-session');
+const cors = require('cors');
 
+app.use(cors()); // That's it! Allows all origins
 app.use(express.json());
 app.use(express.static('dist'));
 
@@ -209,6 +211,24 @@ app.post('/api/categories/:categoryId/metafields', async (req, res) => {
             const result = await createRes.json();
             res.json({ message: 'Navigation config created!', data: result });
         }
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+app.get('/api/all-category-metafields', async (req, res) => {
+    try {
+        const response = await fetch(
+            `https://api.bigcommerce.com/stores/${storeHash}/v3/catalog/categories/metafields?namespace=custom_nav&key=nav_config`,
+            {
+                headers: {
+                    'X-Auth-Token': accessToken,
+                    'Content-Type': 'application/json'
+                }
+            }
+        );
+        const data = await response.json();
+        res.json(data);
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
